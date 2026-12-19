@@ -1,0 +1,603 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\DeclareMathOperator{\sdepth}{sdepth}
+\DeclareMathOperator{\depth}{depth}
+\DeclareMathOperator{\Ass}{Ass}
+\DeclareMathOperator{\pd}{pd}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\cone}{cone}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\NP}{NP}
+\DeclareMathOperator{\aff}{aff}
+\DeclareMathOperator{\rec}{rec}
+\DeclareMathOperator{\relint}{relint}
+\DeclareMathOperator{\Span}{span}
+\DeclareMathOperator{\htop}{ht}
+
+\title{Structural Progress and Exact Obstructions for Seyed Fakhari's Analytic Spread Conjecture on Stanley Depth}
+\author{Lluis Eriksson}
+\date{December 19, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 2013, S.~A.~Seyed Fakhari conjectured (\emph{Collect.\ Math.}\ \textbf{64}, 351-362, Conjecture~2.6) that for every nonzero proper integrally closed monomial ideal $I$ in a polynomial ring $S = \mathbb{K}[x_1,\dots,x_n]$ over a field $\mathbb{K}$, the Stanley depth satisfies $\sdepth_S(S/I) \ge n - \ell(I)$ and $\sdepth_S(I) \ge n - \ell(I) + 1$, where $\ell(I)$ is the analytic spread of $I$. The conjecture remains open in general.
+
+We establish four unconditional, characteristic-free theorems together with exact structural obstructions explaining why standard induction schemes fail beyond the squarefree case. First, we prove the Top-Spread Criterion: $\mathfrak{m} \in \Ass(S/I)$ implies $\ell(I) = n$, yielding $\sdepth_S(S/I) \ge n - \ell(I)$ for all $\ell(I) \ge n - 1$, $\sdepth_S(I) \ge n - \ell(I) + 1$ for $\ell(I) = n$, and the full conjecture for $n \le 3$. Second, we resolve the conjecture unconditionally in all dimensions for every integrally closed monomial ideal admitting a $2$-generator reduction, via an exact ceiling parametrization and explicit Stanley decompositions. Third, for squarefree monomial ideals in all dimensions, we prove $\ell(I) = 2 \iff \mu(I) = 2$, classify all $\{0,1\}$-antichains of row-rank $3$ (maximal size $4$, unique class corresponding to $x_E(x_A,x_B)(x_C,x_D)$, admitting no $5$th minimal generator at spread $3$), characterize $\pd_S(S/I) = \mu(I)$ by private variables, prove elementary bounds $\sdepth_S(S/I) \ge n - \mu(I)$ and $\sdepth_S(I) \ge n - \mu(I) + 1$, and deduce the conjecture for all squarefree monomial ideals with $\ell(I) \le 2$, all $x_E(x_A,x_B)(x_C,x_D)$, all squarefree ideals with $\mu(I) \le 4$, and all squarefree ideals with $\mu(I) = 5$ except possibly the case $\ell(I) = 3$, $\pd_S(S/I) = 4$. Fourth, we prove an exact structural separation between squarefree and general integrally closed ideals: saturation satisfies $\ell_{S'}(I : x_i^\infty) \le \ell_S(I)$ universally (hence $\ell_{S'}(I : x_i) \le \ell_S(I)$ for squarefree ideals), yet single-colon monotonicity fails for non-squarefree integrally closed ideals ($I = \overline{(y^3, x^3 z^3 w)}$ has $\ell(I) = 2$ and $\ell(I : x) = 3$); likewise, coordinate-restriction drop holds whenever $\ell_S(I) = \rk(\mathcal{G}(I))$, yet fails for an explicit $4$-variable integrally closed monomial ideal with $\ell_S(I) = 3$ and $\ell_{S_i}(I \cap S_i) = 3$ for every $i \in \{0,1,2,3\}$.
+
+All analytical proofs are self-contained (citing only standard results explicitly named in the text). Finite exact certificates, including the $255$-subset rank-$3$ classification check, the $70$-tuple vertex enumeration over $\mathbb{Q}$, and the $29$-digit integral scaling of the $n=4$ obstruction, are verified by zero-float exact Python scripts (\texttt{verify\_zero\_float.py}), corroborated at $50$-digit precision (\texttt{hp\_check.py}), and covered by a pure-\texttt{Init} Lean~4.36.0 formalization of $42$ audited declarations verified with \texttt{leanchecker} (fresh mode) and standard axioms inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+\end{abstract}
+
+\section{Introduction and Background}
+
+Let $\mathbb{K}$ be a field, let $S = \mathbb{K}[x_1,\dots,x_n]$ ($n \ge 1$) be the polynomial ring with standard $\mathbb{Z}^n$-grading and maximal homogeneous ideal $\mathfrak{m} = (x_1,\dots,x_n)$. A \emph{Stanley decomposition} of a finitely generated $\mathbb{Z}^n$-graded $S$-module $M$ is a finite direct sum decomposition as a $\mathbb{Z}^n$-graded $\mathbb{K}$-vector space,
+\[
+M = \bigoplus_{j=1}^s u_j \mathbb{K}[Z_j],
+\]
+where each $u_j \in M$ is a homogeneous element and each $Z_j \subseteq \{x_1,\dots,x_n\}$ is a subset of variables such that $u_j \mathbb{K}[Z_j]$ is a free $\mathbb{K}[Z_j]$-submodule of $M$. The \emph{Stanley depth} of the decomposition is $\min_{1 \le j \le s} |Z_j|$, and $\sdepth_S(M)$ is the maximum Stanley depth over all Stanley decompositions of $M$ (with the convention $\sdepth_S(0) = \infty$).
+
+For a nonzero proper ideal $I \subsetneq S$, let $\mathcal{R}(I) = \bigoplus_{k \ge 0} I^k t^k$ be its Rees algebra and $\mathcal{F}(I) = \mathcal{R}(I)/\mathfrak{m}\mathcal{R}(I)$ its special fiber ring. The \emph{analytic spread} of $I$ is $\ell(I) = \dim \mathcal{F}(I)$, which always satisfies $1 \le \ell(I) \le n$ and $\ell(I) \le \mu(I)$, where $\mu(I)$ is the minimal number of generators of $I$. If $I$ is a normal monomial ideal (every power $I^k$ is integrally closed), then $\lim_{k \to \infty} \depth_S(S/I^k) = n - \ell(I)$ (see \cite{hh,v}). Motivated by Stanley's conjecture $\sdepth_S(M) \ge \depth_S(M)$, S.~A.~Seyed Fakhari \cite{sf13} posed the following conjecture for integrally closed monomial ideals (note that Example~2.5 of \cite{sf13} shows both inequalities fail without integral closure: $I = (x_1^2, x_2^2, x_1 x_2 x_3, x_1 x_2 x_4)$ has $\ell(I) = 2$ and $\sdepth_S(S/I) = 0$):
+
+\begin{conjecture}[Seyed Fakhari \cite{sf13}, Conjecture~2.6]\label{conj:sf}
+Let $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$ be a nonzero proper integrally closed monomial ideal with analytic spread $\ell(I)$. Then
+\begin{equation}\label{eq:sf}
+\sdepth_S(S/I) \ge n - \ell(I) \qquad \text{and} \qquad \sdepth_S(I) \ge n - \ell(I) + 1.
+\end{equation}
+\end{conjecture}
+
+To the best of our knowledge, Conjecture~\ref{conj:sf} remains open in general. Known positive classes include weakly polymatroidal ideals generated in a single degree and powers of edge ideals of forests (see \cite{sf13} and references therein).
+
+\paragraph{Conventions and verification boundaries.}
+Throughout, $\mathcal{G}(I)$ denotes the unique minimal set of monomial generators of a monomial ideal $I$, identified when convenient with its set of exponent vectors in $\mathbb{N}^n$ (where $\mathbb{N} = \{0,1,2,\dots\}$), and $\mu(I) = |\mathcal{G}(I)|$. We write $x^u = \prod_{i=1}^n x_i^{u_i}$ and $\rk(\mathcal{G}(I)) = \dim \Span_{\mathbb{R}}(\mathcal{G}(I))$. In Theorem~\ref{thm:t4b} and Appendix~\ref{app:certs}, variables and coordinates are indexed from $0$ to $3$ to match the Lean and JSON certificates verbatim.
+
+To maintain strict transparency between proof methods, every claim carries explicit verification labeling:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Analytical}: proved completely by hand in this paper (valid for all $n \ge 1$ and all fields $\mathbb{K}$), citing external results only where explicitly named (\cite{apel03}, \cite{ikm16}).
+\item \emph{Exact script certificate}: finite exact rational/integer computation checked without floating point by \texttt{scripts/verify\_zero\_float.py} (AST zero-float audit passing with $(0,0,0)$), independently corroborated to $50$ decimal digits by \texttt{scripts/hp\_check.py}, and tested with \texttt{pytest -W error}.
+\item \emph{Lean~4.36.0 kernel}: formalized in pure-\texttt{Init} Lean~4.36.0 (\texttt{lean/IntegrallyClosedSdepth.lean}, \texttt{warningAsError = true}), independently rechecked with \texttt{leanchecker} (fresh mode), containing no \texttt{sorry}, no custom axioms, and no \texttt{native\_decide}. The exact list of all $42$ audited declarations and their exact axiom dependencies (each a subset of $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$) is given verbatim in Appendix~\ref{app:lean}.
+\end{enumerate}
+
+\section{Newton Polyhedron and Analytic Spread}\label{sec:np}
+
+For a nonzero proper monomial ideal $I \subsetneq S$, its \emph{Newton polyhedron} is
+\[
+\NP(I) = \conv\{u \in \mathbb{N}^n : x^u \in I\} + \mathbb{R}_{\ge 0}^n = \conv(\mathcal{G}(I)) + \mathbb{R}_{\ge 0}^n \subseteq \mathbb{R}_{\ge 0}^n.
+\]
+Its integral closure satisfies $\overline{I} = (x^u : u \in \NP(I) \cap \mathbb{N}^n)$ (see \cite[Proposition~1.4.6]{hs}). A face $F$ of $\NP(I)$ is \emph{compact} (bounded) if and only if its recession cone $\rec(F) = \{r \in \mathbb{R}_{\ge 0}^n : F + r \subseteq F\}$ is $\{0\}$. Equivalently, a nonempty face $F \subsetneq \NP(I)$ is compact if and only if there exist a strictly positive weight vector $w \in \mathbb{R}_{>0}^n$ and a scalar $c > 0$ such that $w \cdot x \ge c$ for all $x \in \NP(I)$ and $F = \{x \in \NP(I) : w \cdot x = c\}$. (Necessity: let $w \in \mathbb{R}_{\ge 0}^n$ minimize $w \cdot x$ on $\NP(I)$ precisely along $F$; if $w_i = 0$ then $e_i \in \rec(F)$, contradicting compactness; since $0 \notin \NP(I)$, $c > 0$. Sufficiency: $w \cdot r > 0$ for all $r \in \mathbb{R}_{\ge 0}^n \setminus \{0\}$, so $\rec(F) = \{0\}$.)
+
+If $F$ is a compact face supported by $w \in \mathbb{R}_{>0}^n$ with $w \cdot x = c > 0$, then $0 \notin \aff(F)$, so the vertex set $V(F)$ of $F$ satisfies
+\begin{equation}\label{eq:rank-dim}
+\dim(F) + 1 = \dim\aff(V(F)) + 1 = \dim\Span_{\mathbb{R}}(V(F)) = \rk(V(F)).
+\end{equation}
+We recall the polyhedral formula for the analytic spread of a monomial ideal and include a concise self-contained proof.
+
+\begin{proposition}[Analytical]\label{prop:np-spread}
+For every nonzero proper monomial ideal $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$,
+\[
+\ell(I) = \ell(\overline{I}) = \max\{\dim F + 1 : F \text{ is a compact face of } \NP(I)\}.
+\]
+In particular, $\ell(I) \le \rk(\mathcal{G}(I)) \le \min(n, \mu(I))$.
+\end{proposition}
+
+\begin{proof}
+Let $C = \cone(\{(g,1) : g \in \mathcal{G}(I)\}) + (\mathbb{R}_{\ge 0}^n \times \{0\}) \subset \mathbb{R}^{n+1}$, a closed rational polyhedral cone whose slice at height $t = 1$ is $\NP(I)$. By Gordan's lemma, the affine semigroup $H = C \cap \mathbb{Z}^{n+1}$ is finitely generated, and the normalization ring $B = \mathbb{K}[H] = \bigoplus_{k \ge 0} \overline{I^k} t^k$ satisfies $\mathcal{R}(I) \subseteq \mathcal{R}(\overline{I}) \subseteq B$. Every element of $C$ is a nonnegative rational combination of $\{(g,1) : g \in \mathcal{G}(I)\}$ and $\{(e_i,0)\}$, so every monomial generator of $B$ has a positive integer power in $\mathcal{R}(I)$; hence both inclusions are integral extensions. For any integral extension $A \subseteq A'$ and ideal $\mathfrak{a} \subset A$, lying-over and incomparability give $\dim(A/\mathfrak{a}) = \dim(A'/\mathfrak{a}A')$. Applying this to $\mathfrak{a} = \mathfrak{m}\mathcal{R}(I)$ (noting $\mathfrak{a}\mathcal{R}(\overline{I}) = \mathfrak{m}\mathcal{R}(\overline{I})$ and $\mathfrak{a}B = \mathfrak{m}B$) yields $\ell(I) = \ell(\overline{I}) = \dim(B/\mathfrak{m}B) = \dim(B/\sqrt{\mathfrak{m}B})$.
+
+A monomial $x^u t^k \in B$ with $k = 0$ and $u \ne 0$ lies in $\mathfrak{m} \subseteq \mathfrak{m}B$, whereas $1 \notin \sqrt{\mathfrak{m}B}$. For $k \ge 1$, let $G$ be the unique face of $C$ containing $(u,k)$ in its relative interior, and let $F = \{v \in \mathbb{R}^n : (v,1) \in G\}$ be the corresponding face of $\NP(I)$.
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item If $F$ is unbounded, pick a nonzero $r \in \rec(F) \subseteq \mathbb{R}_{\ge 0}^n$ and an index $i$ with $r_i > 0$. Any supporting functional $(w, -c)$ of $G$ satisfies $w \in \mathbb{R}_{\ge 0}^n$ (as $(e_j,0) \in C$) and $w \cdot r = 0$, forcing $w_i = 0$ and hence $(e_i,0) \in G$. Because $(u,k) \in \relint(G)$, there exists an integer $N \ge 1$ such that $N(u,k) - (e_i,0) \in G \subset C$, so $(x^u t^k)^N \in x_i B \subseteq \mathfrak{m}B$.
+\item If $F$ is compact, $G$ is supported by $(w,-c)$ with $w \in \mathbb{R}_{>0}^n$ and $c > 0$. For all $N \ge 1$ and all $i$, $w \cdot (Nu - e_i) - c(Nk) = -w_i < 0$, so $(Nu - e_i, Nk) \notin C$ and $(x^u t^k)^N \notin \mathfrak{m}B$.
+\end{itemize}
+Therefore the monomials of $B$ outside $\sqrt{\mathfrak{m}B}$ are precisely $1$ and those lying in the cones $G_F = \cone(\{(v,1) : v \in F\})$ for compact faces $F$ of $\NP(I)$. The minimal primes of $\sqrt{\mathfrak{m}B}$ are thus the monomial primes $\mathfrak{p}_F$ generated by all monomials outside $G_F$ as $F$ ranges over inclusion-maximal compact faces of $\NP(I)$. Since $B/\mathfrak{p}_F \cong \mathbb{K}[G_F \cap \mathbb{Z}^{n+1}]$ is an affine semigroup ring of Krull dimension $\dim G_F = \dim F + 1$, the formula follows. The final bound holds because every vertex of $\NP(I)$ lies in $\mathcal{G}(I)$, so $\rk(V(F)) \le \rk(\mathcal{G}(I)) \le \min(n, \mu(I))$ by \eqref{eq:rank-dim}.
+\end{proof}
+
+\section{Top-Spread Criterion and Low-Variable Closure (Theorem~1)}\label{sec:thm1}
+
+We first record an elementary, finite Stanley decomposition showing that $\mathfrak{m} \notin \Ass(S/I)$ always forces $\sdepth_S(S/I) \ge 1$ (see also \cite{hvz}).
+
+\begin{proposition}[Analytical]\label{prop:sdepth-ge-1}
+Let $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$ be a nonzero proper monomial ideal.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+\item $\sdepth_S(I) \ge 1$.
+\item If $\mathfrak{m} \notin \Ass(S/I)$ (equivalently $\depth_S(S/I) \ge 1$), then $\sdepth_S(S/I) \ge 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For each $k \in \{1,\dots,n\}$, set $d_k = \max\{g_k : g \in \mathcal{G}(I)\}$. Every monomial $x^u$ determines a subset $F(u) = \{k : u_k \ge d_k\}$ and a clamped vector $\pi(u)$ with $\pi(u)_k = \min(u_k, d_k)$. Because no generator exceeds $d_k$ in coordinate $k$, we have $x^u \in I \iff x^{\pi(u)} \in I$. Consequently, $\mathbb{N}^n$ partitions into the finitely many disjoint cells
+\[
+C_v = \{u \in \mathbb{N}^n : u_k = v_k \text{ for } v_k < d_k,\; u_k \ge d_k \text{ for } v_k = d_k\}, \qquad v \in B := \prod_{k=1}^n \{0,\dots,d_k\},
+\]
+each lying entirely inside $I$ or entirely inside $S \setminus I$.
+
+For (i): consider $I$ as a union of cells $C_v$ ($v \in B$, $x^v \in I$). Every cell with $F(v) \ne \emptyset$ already gives the Stanley space $x^v \mathbb{K}[x_k : k \in F(v)]$ of dimension $|F(v)| \ge 1$. For the remaining points with $u_k < d_k$ for all $k$, group them by their last $n-1$ coordinates $\bar{u} = (u_2,\dots,u_n) \in \prod_{k=2}^n \{0,\dots,d_k - 1\}$. For each such $\bar{u}$, the set $\{t \in \{0,\dots,d_1 - 1\} : (t,\bar{u}) \in I\}$ is upward-closed, so if nonempty it is an interval $[t_0, d_1 - 1]$; gluing it with the cell $C_{(d_1,\bar{u})}$ (which has $F = \{1\}$) yields the single Stanley space $x_1^{t_0} x^{\bar{u}} \mathbb{K}[x_1]$ of dimension $1$. (If the interval is empty and $(d_1,\bar{u}) \in I$, keep $C_{(d_1,\bar{u})} = x_1^{d_1} x^{\bar{u}} \mathbb{K}[x_1]$.) Thus $I$ admits a finite Stanley decomposition of depth $\ge 1$.
+
+For (ii): suppose $\mathfrak{m} \notin \Ass(S/I)$. For each $u \in \mathbb{N}^n$ and $k \in \{1,\dots,n\}$, let $\mathrm{cl}_k(u)$ replace $u_k$ by $\max(u_k, d_k)$. If $x^u \notin I$ satisfied $x^{\mathrm{cl}_k(u)} \in I$ for every $k$, then $x_k^{\max(0, d_k - u_k)} \in (I : x^u)$ for all $k$, so $\mathfrak{m}^N \subseteq (I : x^u)$ for large $N$, forcing $\mathfrak{m} \in \Ass(S/I)$, a contradiction. Hence every $v \in B_0 := \prod_{k=1}^n \{0,\dots,d_k - 1\}$ with $x^v \notin I$ has a smallest index $k(v) \in \{1,\dots,n\}$ such that $x^{\mathrm{cl}_{k(v)}(v)} \notin I$.
+
+Start with the finite partition of $\mathrm{Mon}(S \setminus I)$ into cells $C_v$ ($v \in B$, $x^v \notin I$). Every cell with $|F(v)| \ge 2$ remains intact as $x^v \mathbb{K}[x_k : k \in F(v)]$ (dimension $\ge 2$). Each point $v \in B_0 \setminus I$ with $k = k(v)$ is assigned to the unique $1$-dimensional cell $C_{\mathrm{cl}_k(v)}$ (note $F(\mathrm{cl}_k(v)) = \{k\}$ because $v_j < d_j$ for all $j \ne k$). Fix $k$ and $\bar{v} = (v_j)_{j \ne k}$ with $v_j < d_j$ and $x^{(d_k, \bar{v})} \notin I$. For each $j < k$, the condition $x^{\mathrm{cl}_j(v(t))} \in I$ (where $v(t)$ sets coordinate $k$ to $t$) is upward-closed in $t$. Therefore the set of $t \in \{0,\dots,d_k - 1\}$ with $k(v(t)) = k$ is upward-closed, hence either empty or an interval $[t_0, d_k - 1]$. Gluing this interval to the $1$-dimensional cell $C_{(d_k,\bar{v})}$ yields the single Stanley space $x^{v(t_0)} \mathbb{K}[x_k]$ (or $x^{(d_k,\bar{v})} \mathbb{K}[x_k]$ if empty), of dimension $1$. This covers every cell of $S \setminus I$ exactly once with finitely many Stanley spaces, all of dimension $\ge 1$.
+\end{proof}
+
+\begin{theorem}[Top-Spread Criterion and Small-Variable Closure; Analytical + Lean]\label{thm:t1}
+Let $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$ be a nonzero proper integrally closed monomial ideal.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item If $\mathfrak{m} \in \Ass(S/I)$, then $\ell(I) = n$.
+\item Inequality $\sdepth_S(S/I) \ge n - \ell(I)$ holds whenever $\ell(I) \ge n - 1$, and $\sdepth_S(I) \ge n - \ell(I) + 1$ holds whenever $\ell(I) = n$.
+\item Conjecture~\ref{conj:sf} holds unconditionally for all $n \le 3$ over every field $\mathbb{K}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $\mathfrak{m}$ is a monomial associated prime of $S/I$, there exists $u \in \mathbb{N}^n$ such that $(I : x^u) = \mathfrak{m}$, i.e., $x^u \notin I$ and $x^{u + e_k} \in I$ for all $k \in \{1,\dots,n\}$. Because $I$ is integrally closed, $u \notin \NP(I)$, while $u + e_k \in \NP(I)$ for all $k$. Since $\NP(I)$ is full-dimensional ($\dim \NP(I) = n$, as it contains $a + \mathbb{R}_{\ge 0}^n$ for any $x^a \in I$), write an irredundant H-representation of $\NP(I)$ consisting of $x_k \ge 0$ ($k = 1,\dots,n$) together with facet-defining inequalities $w^{(j)} \cdot x \ge c^{(j)}$. Because $u \in \mathbb{R}_{\ge 0}^n$ violates none of $x_k \ge 0$, it must strictly violate some facet-defining inequality $w \cdot x \ge c$, so $w \cdot u < c$ and $w \cdot (u + e_k) \ge c$ for all $k$. Hence $w_k = w \cdot (u + e_k) - w \cdot u > 0$ for every $k \in \{1,\dots,n\}$ (integer-scaled version formalized in Lean as \texttt{dotInt\_add\_basis} and \texttt{top\_spread\_strict\_pos}). The facet $F = \NP(I) \cap \{w \cdot x = c\}$ has dimension $n - 1$ and is compact because $w \in \mathbb{R}_{>0}^n$. Proposition~\ref{prop:np-spread} yields $\ell(I) \ge (n - 1) + 1 = n$, so $\ell(I) = n$.
+
+(b) If $\ell(I) = n$, then $\sdepth_S(S/I) \ge 0 = n - \ell(I)$ (since $S/I \ne 0$) and $\sdepth_S(I) \ge 1 = n - \ell(I) + 1$ by Proposition~\ref{prop:sdepth-ge-1}(i). If $\ell(I) = n - 1$, then $\mathfrak{m} \notin \Ass(S/I)$ by (a), so $\sdepth_S(S/I) \ge 1 = n - \ell(I)$ by Proposition~\ref{prop:sdepth-ge-1}(ii).
+
+(c) If $\ell(I) = 1$, then $\mu(I) = 1$ (Theorem~\ref{thm:t3}(a) below), so $I = (x^a)$ is principal, giving $\sdepth_S(I) = n = n - \ell(I) + 1$ and $\sdepth_S(S/I) \ge n - 1 = n - \ell(I)$ (Theorem~\ref{thm:t3}(e) below). This together with (b) settles all $n \le 2$ and the cases $\ell(I) \in \{1, 3\}$ for $n = 3$. In the sole remaining case $n = 3$ and $\ell(I) = 2$, part (a) gives $\mathfrak{m} \notin \Ass(S/I)$, so $\sdepth_S(S/I) \ge 1 = 3 - 2$ by (b) and $\depth_S(S/I) \ge 1$. Since $\depth_S(S/I) \le \dim(S/I) \le 2 < 3 = \depth_S(S)$, the depth lemma on $0 \to I \to S \to S/I \to 0$ gives $\depth_S(I) = \depth_S(S/I) + 1 \ge 2$. By Apel's theorem \cite{apel03} (Stanley's conjecture holds for all monomial ideals in at most $3$ variables), $\sdepth_S(I) \ge \depth_S(I) \ge 2 = 3 - 2 + 1$.
+\end{proof}
+
+\section{2-Reduction Integrally Closed Ideals (Theorem~2)}\label{sec:thm2}
+
+Recall that an ideal $J \subseteq I$ is a \emph{reduction} of $I$ if $J I^k = I^{k+1}$ for some $k \ge 0$; for an integrally closed ideal $I$, this holds if and only if $I = \overline{J}$ (see \cite[Section~1.2 and Corollary~1.2.5]{hs}).
+
+\begin{theorem}[2-Reduction Resolution; Analytical + Lean]\label{thm:t2}
+Let $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$ be a nonzero proper integrally closed monomial ideal admitting a $2$-generator monomial reduction $J = (x^a, x^b)$ ($a, b \in \mathbb{N}^n$). Then Conjecture~\ref{conj:sf} holds unconditionally for $I$ in every dimension $n \ge 1$ and over every field $\mathbb{K}$.
+\end{theorem}
+
+\begin{proof}
+If $x^a \mid x^b$ or $x^b \mid x^a$, then $I = \overline{J}$ is principal, so $\ell(I) = 1$, $\sdepth_S(I) = n = n - \ell(I) + 1$, and $\sdepth_S(S/I) \ge n - 1 = n - \ell(I)$ (by Theorem~\ref{thm:t3}(e) below). Assume now that $x^a$ and $x^b$ are incomparable. Then $\NP(I) = \conv(a, b) + \mathbb{R}_{\ge 0}^n$ has unique maximal compact face $[a,b]$ of dimension $1$, so $\ell(I) = 2$ by Proposition~\ref{prop:np-spread}.
+
+Partition $\{1,\dots,n\} = A \sqcup B \sqcup E$ where
+\[
+A = \{i : a_i > b_i\}, \qquad B = \{i : b_i > a_i\}, \qquad E = \{i : a_i = b_i\}.
+\]
+Incomparability ensures $A \ne \emptyset$ and $B \ne \emptyset$. For any $u \in \mathbb{N}^n$, we have $x^u \in I = \overline{(x^a, x^b)}$ if and only if there exists $t \in [0,1]$ such that $u_i \ge t a_i + (1 - t) b_i$ for all $i$. Since $u_i \in \mathbb{N}$, this is equivalent to $u_i \ge m(t)_i$, where
+\[
+m(t)_i := \lceil t a_i + (1 - t) b_i \rceil.
+\]
+As $t$ increases on $[0,1]$, $m(t)_i$ is nondecreasing on $A$, nonincreasing on $B$, and constant equal to $a_i$ on $E$ (integer-scaled version formalized in Lean as \texttt{ceilDiv\_mono} and \texttt{ceiling\_param\_monotone}). Because $m(t)$ is integer-valued and piecewise constant with finitely many jumps, the set $\{m(t) : t \in [0,1]\}$ is finite. Let $m_1,\dots,m_r$ be its minimal elements under coordinatewise $\le$, ordered by parameter values $0 \le t_1 < t_2 < \dots < t_r \le 1$ with $m_j = m(t_j)$. Then $\mathcal{G}(I) = \{x^{m_1},\dots,x^{m_r}\}$ is an antichain containing $m_1 = b$ (from $t = 0$) and $m_r = a$ (from $t = 1$), so $r \ge 2$. Moreover,
+\begin{equation}\label{eq:chain}
+m_1|_A \lneq m_2|_A \lneq \dots \lneq m_r|_A, \qquad
+m_1|_B \gneq m_2|_B \gneq \dots \gneq m_r|_B, \qquad
+m_j|_E = a|_E \;\; (1 \le j \le r),
+\end{equation}
+where strictness holds because if $m_j|_A = m_{j+1}|_A$, then $m_{j+1} \le m_j$ (as $m_{j+1}|_B \le m_j|_B$ and $m_{j+1}|_E = m_j|_E$), contradicting that $\mathcal{G}(I)$ is an antichain; similarly for $B$.
+
+Write $S_A = \mathbb{K}[x_i : i \in A]$, $S_B = \mathbb{K}[x_i : i \in B]$, $S_E = \mathbb{K}[x_i : i \in E]$, $S_{AB} = S_A \otimes_{\mathbb{K}} S_B$, and factor each generator as $x^{m_j} = x^e \alpha_j \beta_j$, where $e = a|_E \in \mathbb{N}^E$, $\alpha_j = x^{m_j|_A} \in S_A$, and $\beta_j = x^{m_j|_B} \in S_B$. Set $I_0 = (\alpha_1 \beta_1, \dots, \alpha_r \beta_r) \subset S_{AB}$, so $I = x^e I_0 S$. Note that $\alpha_1 \mid \alpha_2 \mid \dots \mid \alpha_r$ strictly and $\beta_r \mid \beta_{r-1} \mid \dots \mid \beta_1$ strictly.
+
+\medskip
+\noindent\emph{Lower bound $\sdepth_S(I) \ge n - 1$.}
+Since $I = x^e S_E \otimes_{\mathbb{K}} I_0$, it suffices to show $\sdepth_{S_{AB}}(I_0) \ge |A| + |B| - 1$. Partition the monomials of $I_0$ by the smallest index $j \in \{1,\dots,r\}$ such that $\alpha_j \beta_j \mid u$:
+\[
+I_0 = \alpha_1 \beta_1 S_{AB} \oplus \bigoplus_{j=2}^r \alpha_j \beta_j \Bigl(S_{AB} \big/ \bigl((\alpha_1 \beta_1, \dots, \alpha_{j-1} \beta_{j-1}) : \alpha_j \beta_j\bigr)\Bigr)
+\]
+as a $\mathbb{Z}^{A \cup B}$-graded $\mathbb{K}$-vector space. For each $1 \le i < j$, since $A \cap B = \emptyset$, $\alpha_i \mid \alpha_j$, and $\beta_j \mid \beta_i$, we have $(\alpha_i \beta_i : \alpha_j \beta_j) = (\beta_i / \beta_j)$. Because $\beta_{j-1} / \beta_j$ divides $\beta_i / \beta_j$ for all $1 \le i \le j - 1$ (formalized in Lean as \texttt{principal\_colon\_div} and \texttt{principal\_colon\_zero\_on\_AE}), the colon ideal is principal:
+\[
+\bigl((\alpha_1 \beta_1, \dots, \alpha_{j-1} \beta_{j-1}) : \alpha_j \beta_j\bigr) = (\beta_{j-1} / \beta_j).
+\]
+Since $\beta_{j-1} / \beta_j \ne 1$ (by strictness in \eqref{eq:chain}), the principal-quotient decomposition of Theorem~\ref{thm:t3}(e) (base case $\mu = 1$) decomposes $S_{AB} / (\beta_{j-1} / \beta_j)$ into finitely many Stanley spaces of dimension $|A| + |B| - 1$. The first summand $\alpha_1 \beta_1 S_{AB}$ has dimension $|A| + |B|$. Hence $\sdepth_{S_{AB}}(I_0) \ge |A| + |B| - 1$, giving $\sdepth_S(I) \ge |E| + |A| + |B| - 1 = n - 1 = n - \ell(I) + 1$.
+
+\medskip
+\noindent\emph{Lower bound $\sdepth_S(S/I) \ge n - 2$.}
+As a $\mathbb{Z}^n$-graded $\mathbb{K}$-vector space,
+\[
+S/I = \bigl((S_E / (x^e)) \otimes_{\mathbb{K}} S_{AB}\bigr) \oplus \bigl(x^e S_E \otimes_{\mathbb{K}} (S_{AB} / I_0)\bigr).
+\]
+If $e = 0$, the first summand is $0$; if $e \ne 0$, the principal-quotient decomposition gives $\sdepth_{S_E}(S_E / (x^e)) \ge |E| - 1$, so the first summand has Stanley depth $\ge n - 1 \ge n - 2$. It therefore suffices to show $\sdepth_{S_{AB}}(S_{AB} / I_0) \ge |A| + |B| - 2$.
+
+By the exact partition equivalence and uniqueness theorems formalized in Lean\\
+(\texttt{two\_reduction\_quotient\_equiv} and \texttt{two\_reduction\_piece\_unique}), a monomial $u = u_A u_B$ in $S_{AB}$ lies outside $I_0$ if and only if \emph{exactly one} of the following holds:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=1pt]
+\item $\alpha_1 \nmid u_A$, giving $(S_A / (\alpha_1)) \otimes_{\mathbb{K}} S_B$ (empty if $\alpha_1 = 1$, otherwise Stanley depth $\ge (|A| - 1) + |B| = |A| + |B| - 1$).
+\item For a unique $s \in \{1,\dots,r-1\}$: $\alpha_s \mid u_A$, $\alpha_{s+1} \nmid u_A$, and $\beta_s \nmid u_B$, giving
+\[
+\alpha_s \bigl(S_A / (\alpha_{s+1} / \alpha_s)\bigr) \otimes_{\mathbb{K}} \bigl(S_B / (\beta_s)\bigr).
+\]
+By strictness in \eqref{eq:chain}, both $\alpha_{s+1}/\alpha_s \ne 1$ and $\beta_s \ne 1$ (since $\beta_r \mid \beta_s$ strictly for $s < r$). Decomposing each principal quotient separately yields finitely many Stanley spaces of dimension $(|A| - 1) + (|B| - 1) = |A| + |B| - 2$.
+\item $\alpha_r \mid u_A$ and $\beta_r \nmid u_B$, giving $\alpha_r S_A \otimes_{\mathbb{K}} (S_B / (\beta_r))$ (empty if $\beta_r = 1$, otherwise Stanley depth $\ge |A| + (|B| - 1) = |A| + |B| - 1$).
+\end{enumerate}
+Summing these disjoint finite decompositions gives $\sdepth_{S_{AB}}(S_{AB}/I_0) \ge |A| + |B| - 2$, and hence $\sdepth_S(S/I) \ge |E| + |A| + |B| - 2 = n - 2 = n - \ell(I)$.
+\end{proof}
+
+\noindent\emph{Script verification note:} \texttt{scripts/verify\_zero\_float.py} tests the exact ceiling parametrization and checks the resulting chain structure and principal colons on $24$ small $2$-generator cases (up to $\mu = 5$) plus an $8$-variable example with $\mu = 13$.
+
+\section{Squarefree Low-Spread Classification and Elementary Bounds (Theorem~3)}\label{sec:thm3}
+
+Recall Gordan's theorem (a special case of Farkas' lemma): for any real matrix $M \in \mathbb{R}^{m \times n}$, there exists $u \in \mathbb{R}_{>0}^n$ with $Mu = 0$ if and only if there is no $y \in \mathbb{R}^m$ with $M^T y \ge 0$ and $M^T y \ne 0$.
+
+Also note that for any \emph{squarefree} monomial ideal $I$, every minimal generator $g_k \in \mathcal{G}(I)$ is a vertex of $\NP(I)$: if $g_k \ge \sum_{j \ne k} \lambda_j g_j$ with $\lambda_j \ge 0$ and $\sum_{j \ne k} \lambda_j = 1$, then at every coordinate $i$ where $g_k(i) = 0$ we must have $g_j(i) = 0$ whenever $\lambda_j > 0$; choosing any $j$ with $\lambda_j > 0$ gives $g_j \le g_k$, contradicting minimality. For disjoint variable sets $X \subseteq \{1,\dots,n\}$, we write $x_X := \prod_{i \in X} x_i$ (a single squarefree monomial).
+
+\begin{theorem}[Squarefree Classification, Private Variables, and Elementary Bounds]\label{thm:t3}
+Let $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$ be a nonzero proper monomial ideal.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item \emph{(Analytical, all monomial ideals.)} $\ell(I) = 1 \iff \mu(I) = 1$.
+\item \emph{(Analytical + Lean, squarefree.)} If $I$ is squarefree, then $\ell(I) = 2 \iff \mu(I) = 2$.
+\item \emph{(Analytical + exact script + Lean, squarefree.)} Every $\{0,1\}$-antichain of row-rank $3$ (in any number of variables $n$) has cardinality at most $4$. Equality holds if and only if, up to generator permutation, variable cloning, and a common squarefree factor $x_E$, the ideal has the form
+\[
+I_0 = x_E (x_A, x_B)(x_C, x_D)
+\]
+for pairwise disjoint variable sets $A, B, C, D, E$ with $A, B, C, D \ne \emptyset$ (column pattern $\{(0,0,1,1),\allowbreak\ (0,1,0,1),\allowbreak\ (1,0,1,0),\allowbreak\ (1,1,0,0)\}$). Moreover, if a squarefree monomial ideal $I$ contains these four generators as a compact $2$-face of $\NP(I)$ and satisfies $\ell(I) = 3$, then $\mu(I) = 4$ (no $5$th minimal generator can coexist). Finally, every ideal $I_0 = x_E (x_A, x_B)(x_C, x_D)$ satisfies $\ell(I_0) = 3$, $\sdepth_S(S/I_0) \ge n - 3$, and $\sdepth_S(I_0) \ge n - 2$.
+\item \emph{(Analytical + Lean, squarefree.)} If $I$ is squarefree with $\mu(I) = r$, then $\pd_S(S/I) = r$ if and only if every minimal generator of $I$ possesses a private variable (a variable dividing it and no other minimal generator). In that case, $\ell(I) = r$.
+\item \emph{(Analytical + Lean, all monomial ideals.)} $\sdepth_S(S/I) \ge n - \mu(I)$ and $\sdepth_S(I) \ge n - \mu(I) + 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} If $\mu(I) = 1$, then $\NP(I) = a + \mathbb{R}_{\ge 0}^n$ has unique compact face $\{a\}$ of dimension $0$, so $\ell(I) = 1$. Conversely, if $\ell(I) = 1$, every compact face of $\NP(I)$ is a vertex. Let $a$ be a vertex of $\NP(I)$. Because $\NP(I)$ has no compact edges, every $1$-dimensional face incident to $a$ is an unbounded ray $a + \mathbb{R}_{\ge 0} e_i$. Since a pointed polyhedron is the Minkowski sum of the convex hull of its vertices and its recession cone, every vertex $b$ of $\NP(I)$ satisfies $b - a \in \cone(\{e_i\}) \subseteq \mathbb{R}_{\ge 0}^n$, so $b = a$. Hence $a$ is the unique vertex of $\NP(I)$, so $I \subseteq \overline{I} \subseteq (x^a) \subseteq I$, giving $I = (x^a)$ and $\mu(I) = 1$.
+
+\medskip
+\noindent\emph{(b)} If $\mu(I) = 2$, then $\NP(I) = \conv(g_1, g_2) + \mathbb{R}_{\ge 0}^n$ has unique maximal compact face $[g_1, g_2]$, so $\ell(I) = 2$. Conversely, assume $I$ is squarefree with $\mu(I) \ge 3$ and $\ell(I) = 2$. By (a), $\NP(I)$ has a compact edge $F = [g_1, g_2]$ ($g_1, g_2 \in \mathcal{G}(I)$), supported by some $w_0 \in \mathbb{R}_{>0}^n$ with $w_0 \cdot g_1 = w_0 \cdot g_2 = c < w_0 \cdot g_k$ for all $k \ge 3$.
+
+We claim that for any $g_3 \in \mathcal{G}(I) \setminus \{g_1, g_2\}$, there exists $u \in \mathbb{R}_{>0}^n$ with $u \cdot g_1 = u \cdot g_2 = u \cdot g_3$. Otherwise, by Gordan's theorem applied to rows $g_1 - g_3$ and $g_2 - g_3$, there exist $\alpha, \beta \in \mathbb{R}$ with
+\[
+\alpha g_1 + \beta g_2 \ge \mu g_3 \quad (\mu := \alpha + \beta), \qquad \alpha g_1 + \beta g_2 \ne \mu g_3.
+\]
+If $\mu = 0$, then $\alpha = -\beta \ne 0$ gives $g_1 \ge g_2$ or $g_2 \ge g_1$, contradicting that $\mathcal{G}(I)$ is an antichain. If $\mu < 0$, negating gives $a g_1 + b g_2 \le \mu' g_3$ with $\mu' = -\mu > 0$ and $a + b = \mu'$; either $a > 0$ (forcing $g_1 \le g_3$: whenever $g_1(i)=1, g_2(i)=0$ we have $a \le \mu' g_3(i)$, and whenever $g_1(i)=g_2(i)=1$ we have $\mu' \le \mu' g_3(i)$) or $b > 0$ (forcing $g_2 \le g_3$), contradiction (integer-scaled version formalized in Lean as \texttt{sqf\_no\_motzkin\_2\_exclusion}). If $\mu > 0$, at least one of $\alpha, \beta$ is positive; say $\alpha > 0$. For any $i$ with $g_3(i) = 1$, if $g_1(i) = 0$ then $\alpha g_1(i) + \beta g_2(i) = \beta g_2(i) \le \max(0, \beta) < \alpha + \beta = \mu$, contradiction; hence $g_3 \le g_1$ (and symmetrically $g_3 \le g_2$ if $\beta > 0$), again a contradiction.
+
+Pick $g_3 \in \mathcal{G}(I) \setminus \{g_1, g_2\}$ and $u \in \mathbb{R}_{>0}^n$ with $u \cdot g_1 = u \cdot g_2 = u \cdot g_3 = c$ (after positive rescaling). Set $w_t = (1-t) w_0 + t u \in \mathbb{R}_{>0}^n$ for $t \in [0,1]$. Then $w_t \cdot g_1 = w_t \cdot g_2 = c$ for all $t$, $w_0 \cdot g_k > c$ for all $k \ge 3$, and $w_1 \cdot g_3 = c$. Let $t^* = \min\{t \in (0,1] : \exists k \ge 3,\; w_t \cdot g_k = c\} \in (0,1]$, attained at some $g_{k^*}$. Then $F' = \NP(I) \cap \{w_{t^*} \cdot x = c\}$ is a compact face containing $\{g_1, g_2, g_{k^*}\}$. These three vectors are linearly independent: any relation $\lambda_1 g_1 + \lambda_2 g_2 + \lambda_3 g_{k^*} = 0$ satisfies $\lambda_1 + \lambda_2 + \lambda_3 = 0$ (by dotting with $w_{t^*}$), so if nontrivial we may relabel to have $\lambda_3 < 0$, yielding $\lambda_1 g_1 + \lambda_2 g_2 = (-\lambda_3) g_{k^*}$ with $-\lambda_3 > 0$, contradicting the exclusion above. By \eqref{eq:rank-dim}, $\ell(I) \ge \dim F' + 1 \ge 3$, contradicting $\ell(I) = 2$.
+
+\medskip
+\noindent\emph{(c)} Let $M \in \{0,1\}^{r \times n}$ be the matrix whose rows are the exponent vectors of a $\{0,1\}$-antichain of row-rank $3$. Deleting zero columns removes unused variables, and collapsing identical columns preserves both row-rank and the coordinatewise antichain order. Fix a basis $B = \{b_1, b_2, b_3\}$ of $3$ linearly independent rows of $M$. Because every row of $M$ is a unique $\mathbb{R}$-linear combination of the rows in $B$, every column of $M$ is uniquely determined by its restriction to $B$, which is an element of $\{0,1\}^3$. Hence the row-rank-$3$ binary antichain is completely specified (up to row permutation, variable cloning, and dropping zero columns) by the nonempty subset $S_B \subseteq \{0,1\}^3$ of column patterns occurring on $B$.
+
+We check all $255$ nonempty subsets $S_B \subseteq \{0,1\}^3$ (including those containing the pattern $(1,1,1)$):
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item The pure-\texttt{Init} Lean~4.36.0 kernel theorem \texttt{rank3\_no\_antichain\_of\_size\_5} exhaustively checks all $256$ masks $0 \le \mathrm{mask} < 256$ via Cramer's rule over $\mathbb{Z}$ and verifies that no $\{0,1\}$-antichain in the column space of $B$ has cardinality $\ge 5$ (for any number of variables $n$).
+\item The exact rational script \texttt{scripts/verify\_zero\_float.py} verifies across all $255$ nonempty subsets that the maximum cardinality is $4$, attained by a unique class up to row permutation: after separating the optional constant column $(1,1,1,1)$ (which gives the common squarefree factor $x_E$) and dropping zero columns, the non-constant column patterns are precisely $\{(0,0,1,1),\allowbreak\ (0,1,0,1),\allowbreak\ (1,0,1,0),\allowbreak\ (1,1,0,0)\}$ (corresponding to the four nonempty pairwise disjoint sets $A, B, C, D$; Lean: \texttt{c4\_rank3\_check}, \texttt{c4\_is\_antichain}, \texttt{c4\_row\_relation}).
+\end{itemize}
+Next, suppose a squarefree ideal $I$ has $g_{AC} = x_A x_C x_E$, $g_{AD} = x_A x_D x_E$, $g_{BC} = x_B x_C x_E$, $g_{BD} = x_B x_D x_E$ forming a compact $2$-face of $\NP(I)$ supported by $w_0 \in \mathbb{R}_{>0}^n$ (with $w_0 \cdot g_{XY} = c < w_0 \cdot g_k$ for all $k \ge 5$), and suppose for contradiction that there exists a $5$th minimal generator $g_5 \in \mathcal{G}(I)$. We claim there exists $u \in \mathbb{R}_{>0}^n$ taking a common value on $\{g_{AC}, g_{AD}, g_{BC}, g_{BD}, g_5\}$. Otherwise, by Gordan's theorem, there exist $l_1, l_2, l_3, l_4 \in \mathbb{R}$ such that
+\[
+l_1 g_{AC} + l_2 g_{AD} + l_3 g_{BC} + l_4 g_{BD} \ge \mu g_5 \qquad (\mu := l_1 + l_2 + l_3 + l_4),
+\]
+with strict inequality in at least one coordinate.
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item If $\mu = 0$: evaluating on $A, B$ gives $l_1+l_2 \ge 0$ and $l_3+l_4 \ge 0$ summing to $0$, so $l_1+l_2 = l_3+l_4 = 0$; similarly evaluating on $C, D$ gives $l_1+l_3 = l_2+l_4 = 0$, and on $E$ gives $\mu = 0$. Hence the left-hand side is identically $0$, contradicting strict inequality.
+\item If $\mu < 0$: negating yields $l'_1 g_{AC} + l'_2 g_{AD} + l'_3 g_{BC} + l'_4 g_{BD} \le \mu' g_5$ with $\mu' = -\mu > 0$ and $\sum l'_k = \mu'$. Evaluating on $E$ gives $g_5|_E = 1$; since $(l'_1+l'_2) + (l'_3+l'_4) = \mu' > 0$, at least one of $l'_1+l'_2, l'_3+l'_4$ is positive (forcing $g_5|_A = 1$ or $g_5|_B = 1$); similarly at least one of $l'_1+l'_3, l'_2+l'_4$ is positive (forcing $g_5|_C = 1$ or $g_5|_D = 1$). Thus $g_{XY} \le g_5$ for some $X \in \{A,B\}, Y \in \{C,D\}$, contradiction (integer-scaled version formalized in Lean as \texttt{sqf\_product\_no\_5th\_exclusion}).
+\item If $\mu > 0$: evaluating outside $A \cup B \cup C \cup D \cup E$ forces $\supp(g_5) \subseteq A \cup B \cup C \cup D \cup E$. Because $(l_1+l_2) + (l_3+l_4) = \mu > 0$, we cannot have both $l_1+l_2 \ge \mu$ and $l_3+l_4 \ge \mu$; pick $X \in \{A,B\}$ such that the opposite block has sum $< \mu$, forcing $g_5$ to vanish on that opposite block. Symmetrically pick $Y \in \{C,D\}$ such that $g_5$ vanishes on the opposite block in $\{C,D\}$. Then $\supp(g_5) \subseteq X \cup Y \cup E$, so $g_5 \le g_{XY}$, contradiction.
+\end{itemize}
+Rescaling $u \in \mathbb{R}_{>0}^n$ so $u \cdot g_{XY} = u \cdot g_5 = c$ and tilting $w_t = (1-t)w_0 + tu > 0$ to the first $t^* \in (0,1]$ where some $g_{k^*}$ ($k^* \ge 5$) hits $w_{t^*} \cdot g_{k^*} = c$ produces a compact face $F'$ containing $\{g_{AC}, g_{AD}, g_{BC}, g_{BD}, g_{k^*}\}$. Moreover, $g_{k^*} \notin \Span_{\mathbb{R}}\{g_{AC}, g_{AD}, g_{BC}, g_{BD}\}$: any expression $g_{k^*} = \sum l_k g_k$ forces $\sum l_k = 1 > 0$ (dotting with $w_{t^*}$), contradicting the $\mu < 0$ exclusion above. Thus $\rk(V(F')) \ge 4$, so $\ell(I) \ge 4$ by \eqref{eq:rank-dim}, contradicting $\ell(I) = 3$.
+
+Finally, for $I_0 = x_E(x_A, x_B)(x_C, x_D)$, define $w \in \mathbb{R}_{>0}^n$ by $w_i = 1/|X|$ for $i \in X \in \{A,B,C,D\}$ and $w_i = 1$ for $i \in E$. Then $w \cdot g_{XY} = |E| + 2$ for all four generators, and $\rk(\mathcal{G}(I_0)) = 3$ (the exact relation $g_{AC} + g_{BD} = g_{AD} + g_{BC}$ holds and the first three rows are linearly independent), so $\ell(I_0) = 3$. Writing $S_{AB} = \mathbb{K}[x_i : i \in A \cup B]$, $S_{CD} = \mathbb{K}[x_i : i \in C \cup D]$, $S_E = \mathbb{K}[x_i : i \in E]$, $S_0 = S_{AB} \otimes_{\mathbb{K}} S_{CD}$, and $J = (x_A, x_B)(x_C, x_D) = (x_A, x_B) \cap (x_C, x_D) \subset S_0$, part (e) gives $\sdepth_{S_{AB}}((x_A, x_B)) \ge |A|+|B|-1$, $\sdepth_{S_{AB}}(S_{AB}/(x_A, x_B)) \ge |A|+|B|-2$, and analogously for $S_{CD}$. Hence:
+\begin{align*}
+I_0 &= x_E S_E \otimes_{\mathbb{K}} (x_A, x_B) \otimes_{\mathbb{K}} (x_C, x_D) \\
+    &\implies \sdepth_S(I_0) \ge |E| + (|A|+|B|-1) + (|C|+|D|-1) = n - 2, \\
+S_0/J &= \bigl((S_{AB}/(x_A, x_B)) \otimes_{\mathbb{K}} S_{CD}\bigr) \oplus \bigl((x_A, x_B) \otimes_{\mathbb{K}} (S_{CD}/(x_C, x_D))\bigr) \\
+      &\implies \sdepth_{S_0}(S_0/J) \ge |A|+|B|+|C|+|D| - 3.
+\end{align*}
+Combining with $S/I_0 = ((S_E/(x_E)) \otimes_{\mathbb{K}} S_0) \oplus (x_E S_E \otimes_{\mathbb{K}} (S_0/J))$ (the first summand empty if $E = \emptyset$, else of Stanley depth $\ge n - 1$) yields $\sdepth_S(S/I_0) \ge n - 3 = n - \ell(I_0)$.
+
+\medskip
+\noindent\emph{(d)} Let $\mathcal{G}(I) = \{g_1,\dots,g_r\}$ and consider the Taylor resolution $\mathcal{T}_\bullet$ of $S/I$ of length $r$, with $\mathcal{T}_r = S(-m_{[r]})$ and $\mathcal{T}_{r-1} = \bigoplus_{i=1}^r S(-m_{[r]\setminus\{i\}})$, where $m_U = \lcm\{g_k : k \in U\}$. The matrix entries of $d_r : \mathcal{T}_r \to \mathcal{T}_{r-1}$ are $\pm m_{[r]} / m_{[r]\setminus\{i\}}$. If every $g_i$ has a private variable $x_{p_i}$, then $m_{[r]\setminus\{i\}} \subsetneq m_{[r]}$ for all $i$, so $\operatorname{im}(d_r) \subseteq \mathfrak{m}\mathcal{T}_{r-1}$ and hence $\operatorname{Tor}_r^S(S/I, \mathbb{K}) = H_r(\mathcal{T}_\bullet \otimes_S \mathbb{K}) = \mathbb{K} \ne 0$, giving $\pd_S(S/I) = r$. Conversely, if some $g_{i_0}$ has no private variable, then (since $I$ is squarefree) $m_{[r]\setminus\{i_0\}} = m_{[r]}$, so the corresponding entry of $d_r$ is $\pm 1$, a unit; thus $e_{[r]}$ splits off in the minimal free resolution and $\pd_S(S/I) \le r - 1$.
+
+When every $g_i$ has a private variable $p_i$, linear independence of $g_1,\dots,g_r$ is immediate (formalized in Lean as \texttt{private\_var\_lin\_indep}). Define $w \in \mathbb{R}_{>0}^n$ by setting $w_j = 1$ for all $j \notin \{p_1,\dots,p_r\}$, $M = 1 + \max_{1 \le i \le r} \sum_{j \notin \{p_1,\dots,p_r\}} g_i(j) \ge 1$, and $w_{p_i} = M - \sum_{j \notin \{p_1,\dots,p_r\}} g_i(j) \ge 1$. Then $w \cdot g_i = M > 0$ for every $i = 1,\dots,r$, so $F = \conv(\mathcal{G}(I))$ is a compact $(r-1)$-simplex of $\NP(I)$. By Proposition~\ref{prop:np-spread}, $r \le \ell(I) \le \mu(I) = r$, so $\ell(I) = r$.
+
+\medskip
+\noindent\emph{(e)} We induct on $r = \mu(I) \ge 1$. For $r = 1$, $I = (x^a)$ ($a \ne 0$) satisfies $\sdepth_S(I) = n = n - 1 + 1$. Writing $x^a = \prod_{l=1}^p x_{i_l}^{c_l}$ with $p \ge 1$, $c_l \ge 1$, and distinct $i_l$, a monomial $u$ fails to lie in $(x^a)$ if and only if there is a unique smallest $l \in \{1,\dots,p\}$ with $u_{i_l} < c_l$. This yields the finite Stanley decomposition
+\[
+S/(x^a) = \bigoplus_{l=1}^p \bigoplus_{d=0}^{c_l - 1} \left(\prod_{q=1}^{l-1} x_{i_q}^{c_q}\right) x_{i_l}^d \, \mathbb{K}[x_k : k \ne i_l],
+\]
+every summand having dimension $n - 1$.
+
+For $r \ge 2$, write $\mathcal{G}(I) = \{g_1,\dots,g_r\}$ and set $I' = (g_1,\dots,g_{r-1})$. By induction, $S/I'$ admits a finite Stanley decomposition $\bigoplus_j u_j \mathbb{K}[Z_j]$ with every $|Z_j| \ge n - r + 1$. Removing the monomials divisible by $g_r$ from a single summand $u_j \mathbb{K}[Z_j]$ leaves either $0$ (if $g_r \mid u_j$), the entire space $u_j \mathbb{K}[Z_j]$ (if some $x_k \notin Z_j$ has $(g_r)_k > (u_j)_k$), or $u_j (\mathbb{K}[Z_j] / (h_j))$ where $h_j = \prod_{x_k \in Z_j} x_k^{\max(0, (g_r)_k - (u_j)_k)} \ne 1$ is a proper nonzero principal monomial in $\mathbb{K}[Z_j]$. Applying the $r = 1$ decomposition inside $\mathbb{K}[Z_j]$ replaces $u_j \mathbb{K}[Z_j]$ by finitely many Stanley spaces of dimension $|Z_j| - 1 \ge n - r$ (step formalized in Lean as \texttt{elem\_step\_card\_bound}). Thus $\sdepth_S(S/I) \ge n - r$.
+
+Finally, as a $\mathbb{Z}^n$-graded $\mathbb{K}$-vector space, $I = I' \oplus g_r (S / (I' : g_r))$. By induction, $\sdepth_S(I') \ge n - (r - 1) + 1 = n - r + 2$. Because $I$ is minimally generated, $(I' : g_r)$ is a nonzero proper monomial ideal generated by at most $r - 1$ monomials (namely $g_1 : g_r, \dots, g_{r-1} : g_r$), so the first inequality yields $\sdepth_S(S / (I' : g_r)) \ge n - (r - 1) = n - r + 1$. Hence $\sdepth_S(I) \ge n - r + 1$.
+\end{proof}
+
+\begin{remark}[Rank-$4$ squarefree example with $\ell(I) = 3$]\label{rem:g4}
+Theorem~\ref{thm:t3}(c) classifies rank-$3$ $\{0,1\}$-antichains, \emph{not} all squarefree ideals with $\ell(I) = 3$. For example, $G_4 = (x_1 x_2, x_2 x_3, x_3 x_4, x_1 x_4 x_5)$ in $\mathbb{K}[x_1,\dots,x_5]$ has $\mu(G_4) = 4$, $\rk(\mathcal{G}(G_4)) = 4$, and $\ell(G_4) = 3$: the weight $w = (1,1,1,1,1)$ takes values $(2,2,2,3)$, cutting out a compact triangle face (so $\ell(G_4) \ge 3$), whereas any $u \in \mathbb{R}^5$ equalizing all four generators satisfies $u_1 + u_2 = u_2 + u_3 = u_3 + u_4 = u_1 + u_4 + u_5$, forcing $u_1 = u_3$, $u_2 = u_4$, and hence $u_5 = 0$, impossible for $u \in \mathbb{R}_{>0}^5$. (Nevertheless, $G_4$ satisfies Conjecture~\ref{conj:sf} by Corollary~\ref{cor:t3}(iii).)
+\end{remark}
+
+\begin{corollary}[Analytical]\label{cor:t3}
+Over every field $\mathbb{K}$, Conjecture~\ref{conj:sf} holds unconditionally for every squarefree monomial ideal $I \subsetneq S$ in each of the following classes:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+\item $\ell(I) \le 2$;
+\item $I = x_E(x_A, x_B)(x_C, x_D)$ (with $\ell(I) = 3$);
+\item $\mu(I) \le 4$;
+\item $\mu(I) = 5$, except possibly when $\ell(I) = 3$ and $\pd_S(S/I) = 4$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Items (i) and (ii) follow directly from Theorem~\ref{thm:t3}(a), (b), (c), and (e) (and Theorem~\ref{thm:t2} for $\mu(I) = 2$). For (iii) and (iv), recall from Ichim, Katth\"an, and Moyano Fern\'andez \cite[Theorem~1.1]{ikm16} that for every monomial ideal $I \subsetneq S$ with $\mu(I) \le 5$, one has $\depth_S(S/I) = \sdepth_S(S/I) < \sdepth_S(I)$ (hence $\sdepth_S(I) \ge \sdepth_S(S/I) + 1$). Note that Stanley depth is purely combinatorial (independent of $\mathbb{K}$) and $\depth_S(S/I)$ is invariant under field extension $\mathbb{K} \hookrightarrow \overline{\mathbb{K}}$, so this holds over every field $\mathbb{K}$.
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item If $\ell(I) = \mu(I)$, Theorem~\ref{thm:t3}(e) gives both inequalities of \eqref{eq:sf}.
+\item If $\ell(I) \le \mu(I) - 1$, then Theorem~\ref{thm:t3}(d) implies $\pd_S(S/I) \le \mu(I) - 1$, so by Auslander-Buchsbaum, $\depth_S(S/I) = n - \pd_S(S/I) \ge n - \mu(I) + 1$.
+  \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item Whenever $\ell(I) = \mu(I) - 1$, this gives $\sdepth_S(S/I) = \depth_S(S/I) \ge n - \ell(I)$ and $\sdepth_S(I) \ge \sdepth_S(S/I) + 1 \ge n - \ell(I) + 1$.
+  \item For $\mu(I) \le 4$: by Theorem~\ref{thm:t3}(a) and (b), $\ell(I) \le 2$ implies $\mu(I) \le 2$, so $\ell(I) \le \mu(I) - 2$ never occurs.
+  \item For $\mu(I) = 5$: by Theorem~\ref{thm:t3}(b), $\ell(I) \ge 3$. The cases $\ell(I) \in \{4, 5\}$ are covered above. If $\ell(I) = 3$ and $\pd_S(S/I) \le 3$, then $\sdepth_S(S/I) = \depth_S(S/I) = n - \pd_S(S/I) \ge n - 3 = n - \ell(I)$ and $\sdepth_S(I) \ge \sdepth_S(S/I) + 1 \ge n - 2 = n - \ell(I) + 1$. \qedhere
+  \end{itemize}
+\end{itemize}
+\end{proof}
+
+\section{Exact Structural Separation: Squarefree vs.\ General Integrally Closed Ideals (Theorem~4)}\label{sec:sep}
+
+A natural inductive attack on Conjecture~\ref{conj:sf} tries to pass from $I$ to either a variable colon $I : x_i$ or a coordinate restriction $I \cap S_i$ ($S_i = \mathbb{K}[x_j : j \ne i]$) without increasing analytic spread (or while strictly decreasing it). Theorems~\ref{thm:t4a} and~\ref{thm:t4b} prove that both monotonicity properties exhibit a sharp boundary separating squarefree ideals (and full-rank ideals) from general integrally closed monomial ideals.
+
+\begin{theorem}[Colon Monotonicity and Saturation; Analytical + Exact Script + Lean]\label{thm:t4a}
+Let $I \subsetneq S = \mathbb{K}[x_1,\dots,x_n]$ be a nonzero proper monomial ideal and fix $i \in \{1,\dots,n\}$. Write $S' = \mathbb{K}[x_j : j \ne i]$ and $J = (I : x_i^\infty) \cap S'$, adopting $\ell_{S'}(S') = 0$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item \emph{(Universal saturation monotonicity.)} $\ell_{S'}(J) \le \ell_S(I)$ always holds. In particular, if $I$ is squarefree, then $I : x_i = I : x_i^\infty$, so $\ell_{S'}(I : x_i) \le \ell_S(I)$.
+\item \emph{(Failure of single-colon monotonicity for non-squarefree integrally closed ideals.)} Let $S = \mathbb{K}[x, y, z, w]$ and
+\[
+I = \overline{(y^3, x^3 z^3 w)} = (y^3,\; x y^2 z w,\; x^2 y z^2 w,\; x^3 z^3 w).
+\]
+Then $I$ is integrally closed with $\ell_S(I) = 2$, its colon $I : x = (y^3,\; y^2 z w,\; x y z^2 w,\; x^2 z^3 w)$ is integrally closed with $\ell_S(I : x) = 3 > 2 = \ell_S(I)$, and its saturation satisfies $\ell_{\mathbb{K}[y,z,w]}((I : x^\infty) \cap \mathbb{K}[y,z,w]) = 2 \le \ell_S(I)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} If $J = S'$, then $\ell_{S'}(J) = 0 \le \ell_S(I)$ trivially. Assume $J \subsetneq S'$. Note $J \ne 0$ (since $I \ne 0$), and $I : x_i^\infty = JS$. Set $\mathfrak{m}' = (x_j : j \ne i) \subset S'$, $\mathfrak{p} = \mathfrak{m}' S \subset S$, and $A = \mathcal{R}(I) / \mathfrak{p}\mathcal{R}(I)$. The algebra $A$ is finitely generated over $\mathbb{K}$ and $(\mathbb{Z}^n \times \mathbb{N})$-graded (by the monomial grading of $S$ and Rees degree $t$), with Rees-degree-$0$ piece $A_0 = S/\mathfrak{p} = \mathbb{K}[x_i]$. Because $I S_{x_i} = J S_{x_i}$ inside $S_{x_i} = S'[x_i, x_i^{-1}]$, we have $\mathcal{R}(I)_{x_i} = \mathcal{R}(J)[x_i, x_i^{-1}]$, and modding out by $\mathfrak{p}\mathcal{R}(I)_{x_i} = \mathfrak{m}'\mathcal{R}(J)[x_i, x_i^{-1}]$ gives
+\[
+A_{x_i} \cong \bigl(\mathcal{R}(J) / \mathfrak{m}'\mathcal{R}(J)\bigr)[x_i, x_i^{-1}].
+\]
+Hence $\dim(A_{x_i}) = \dim(\mathcal{R}(J)/\mathfrak{m}'\mathcal{R}(J)) + 1 = \ell_{S'}(J) + 1$.
+
+Choose a minimal prime $P$ of $A$ not containing $x_i$ that achieves $\dim((A/P)_{x_i}) = \dim(A_{x_i}) = \ell_{S'}(J) + 1$ (minimal primes of $A$ not containing $x_i$ correspond bijectively to minimal primes of $A_{x_i}$). Because $A$ is $(\mathbb{Z}^n \times \mathbb{N})$-graded, $P$ is homogeneous. Its Rees-degree-$0$ piece $P_0 \subset A_0 = \mathbb{K}[x_i]$ is therefore a graded (monomial) prime ideal of $\mathbb{K}[x_i]$; the only such ideals are $(0)$ and $(x_i)$. Since $x_i \notin P$, we have $P_0 = (0)$. If $1 \in P + (x_i)$, taking Rees-degree $0$ would yield $1 \in P_0 + (x_i)\mathbb{K}[x_i] = (x_i)\mathbb{K}[x_i]$, a contradiction. Thus $x_i$ is a nonzero nonunit in the finitely generated $\mathbb{K}$-domain $D := A/P$.
+
+Because $D$ is a finitely generated domain over a field $\mathbb{K}$ and $x_i \ne 0$, we have $\dim D = \dim(D_{x_i}) = \ell_{S'}(J) + 1$. Let $\mathfrak{q}$ be any minimal prime of $D / (x_i)$. By Krull's principal ideal theorem, $\htop(\mathfrak{q}) = 1$; because $D$ is a finitely generated domain over a field, $\dim(D/\mathfrak{q}) = \dim D - \htop(\mathfrak{q}) = \ell_{S'}(J)$. Since $A/(x_i)A = \mathcal{R}(I)/\mathfrak{m}\mathcal{R}(I)$ surjects onto $D/(x_i)$ and hence onto $D/\mathfrak{q}$, we conclude
+\[
+\ell_S(I) = \dim\bigl(A/(x_i)A\bigr) \ge \dim(D/\mathfrak{q}) = \ell_{S'}(J).
+\]
+For a squarefree monomial ideal $I$, no minimal generator is divisible by $x_i^2$, so $I : x_i = I : x_i^\infty$.
+
+\medskip
+\noindent\emph{(b)} For $a = (3,0,3,1)$ and $b = (0,3,0,0)$, the ceiling parametrization of Theorem~\ref{thm:t2} evaluates to $(0,3,0,0)$ at $t = 0$, $(1,2,1,1)$ at $t = 1/3$, $(2,1,2,1)$ at $t = 2/3$, and $(3,0,3,1)$ at $t = 1$; on the open intervals $(0,1/3)$, $(1/3,2/3)$, $(2/3,1)$ it yields $(1,3,1,1)$, $(2,2,2,1)$, $(3,1,3,1)$, each strictly dominating one of the four listed generators. Thus $I = \overline{(y^3, x^3 z^3 w)}$ has exactly these four minimal generators and $\ell_S(I) = 2$ (corroborated by the positive weight $w_I = (1,3,1,3)$ with values $(9,11,10,9)$ in Lean: \texttt{t4a\_wI\_pos}, \texttt{t4a\_I\_edge\_values}).
+
+Dividing the four generators by $x$ (leaving $y^3$ unchanged) yields the minimal generating set $c_0 = (0,3,0,0)$, $c_1 = (0,2,1,1)$, $c_2 = (1,1,2,1)$, $c_3 = (2,0,3,1)$ of $I : x$. (The colon of any integrally closed ideal by an element is integrally closed: if $r^m + \sum_{j=1}^m a_j r^{m-j} = 0$ with $a_j \in (I:x)^j$, multiplying by $x^m$ shows $rx \in \overline{I} = I$, hence $r \in I : x$.) The strictly positive weight $w_{\mathrm{col}} = (1,3,2,1)$ satisfies $w_{\mathrm{col}} \cdot c_k = 9$ for all $k \in \{0,1,2,3\}$ (\texttt{t4a\_wCol\_pos}, \texttt{t4a\_colon\_face\_values}), so $F = \conv\{c_0, c_1, c_2, c_3\}$ is a compact face of $\NP(I : x)$. The $3 \times 3$ minor of $(c_0, c_1, c_3)$ on columns $(x,y,z)$ has determinant $6 \ne 0$ (\texttt{t4a\_colon\_rank3\_det}), so $\rk(V(F)) = 3$ and $\ell_S(I : x) = 3$ by Proposition~\ref{prop:np-spread} and \eqref{eq:rank-dim}.
+
+Finally, $J = (I : x^\infty) \cap \mathbb{K}[y,z,w]$ has generators $(3,0,0), (2,1,1), (1,2,1), (0,3,1)$ in coordinates $(y,z,w)$. The exact convex domination certificates
+\[
+\tfrac{2}{3}(3,0,0) + \tfrac{1}{3}(0,3,1) = (2,1,\tfrac{1}{3}) \le (2,1,1), \qquad
+\tfrac{1}{3}(3,0,0) + \tfrac{2}{3}(0,3,1) = (1,2,\tfrac{2}{3}) \le (1,2,1)
+\]
+(verified in Lean as \texttt{t4a\_sat\_domination}) show $\NP(J) = \conv\{(3,0,0),(0,3,1)\} + \mathbb{R}_{\ge 0}^3$, so $\ell_{\mathbb{K}[y,z,w]}(J) = 2 \le \ell_S(I)$.
+\end{proof}
+
+\begin{theorem}[Coordinate-Restriction Drop Failure; Analytical + Exact Script + Lean]\label{thm:t4b}
+Write $S_i = \mathbb{K}[x_j : j \ne i]$ for $i \in \{0,\dots,n-1\}$ (indexing variables from $0$ to $n-1$).
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item \emph{(Analytical, full-rank case.)} If $I \subsetneq S$ is a nonzero proper monomial ideal with $\ell_S(I) = \rk(\mathcal{G}(I))$, then for every $i \in \supp(I)$ we have $\ell_{S_i}(I \cap S_i) \le \ell_S(I) - 1$.
+\item \emph{(Exact script + Lean, non-squarefree integrally closed obstruction at $n = 4, \ell = 3$.)} Let
+\[
+M = \begin{pmatrix}
+0 & 1 & 10 & 300 \\
+1 & 0 & 10000 & 20 \\
+30 & 30 & 0 & 1 \\
+5 & 100 & 1 & 0
+\end{pmatrix},
+\qquad
+D = \texttt{71892823101405632449618560000} \;\text{(29 digits)}.
+\]
+Define the rational polyhedron $P(1) = \{x \in \mathbb{R}_{\ge 0}^4 : Mx \ge \mathbf{1}\}$ and its scaled copy $P(D) = D \cdot P(1) = \{x \in \mathbb{R}_{\ge 0}^4 : Mx \ge D\mathbf{1}\}$. Then $P(D)$ has exactly $15$ vertices, all lying in $\mathbb{Z}_{\ge 0}^4$ (listed verbatim in Appendix~\ref{app:certs}). Setting $I = \overline{(x^v : v \in V(P(D)))} \subset S = \mathbb{K}[x_0, x_1, x_2, x_3]$ yields a nonzero proper integrally closed monomial ideal with $\NP(I) = P(D)$, $\supp(I) = \{x_0, x_1, x_2, x_3\}$, $\ell_S(I) = 3$, and
+\[
+\ell_{S_i}(I \cap S_i) = 3 = \ell_S(I) \qquad \text{for every } i \in \{0, 1, 2, 3\}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} Fix $i \in \supp(I)$, so some $g_0 \in \mathcal{G}(I)$ has $g_0(i) > 0$. The linear functional $x \mapsto x_i$ is nonzero on $\Span_{\mathbb{R}}(\mathcal{G}(I))$, so its kernel has dimension $\rk(\mathcal{G}(I)) - 1 = \ell_S(I) - 1$. Since $\mathcal{G}(I \cap S_i) \subseteq \mathcal{G}(I) \cap \{x_i = 0\}$, Proposition~\ref{prop:np-spread} yields $\ell_{S_i}(I \cap S_i) \le \rk(\mathcal{G}(I \cap S_i)) \le \ell_S(I) - 1$.
+
+\medskip
+\noindent\emph{(b)} Because $P(1) \subseteq \mathbb{R}_{\ge 0}^4$ is pointed, every vertex of $P(1)$ is the unique solution of a nonsingular subsystem of $4$ of the $8$ defining inequalities $\{x_i \ge 0,\; M_i \cdot x \ge 1 : i = 0,1,2,3\}$. Exhaustive exact rational enumeration of all $\binom{8}{4} = 70$ four-tuples in \texttt{scripts/verify\_zero\_float.py} finds exactly $15$ vertices of $P(1)$, and $D$ is the least common multiple of all their denominators. Consequently, all $15$ vertices of $P(D)$ lie in $\mathbb{Z}_{\ge 0}^4$ (independently checked in Lean: \texttt{t4b\_all\_verts\_nonneg}, \texttt{t4b\_all\_verts\_feasible}). Taking $I = \overline{(x^v : v \in V(P(D)))}$ gives a nonzero proper integrally closed monomial ideal (since $0 \notin P(D)$ as $D > 0$, and $V(P(D)) \ne \emptyset$) with $\NP(I) = P(D)$ identically.
+
+Every vertex of $\NP(I)$ is necessarily a minimal generator of $I$. Vertex $v_0$ (see Appendix~\ref{app:certs}) has all four coordinates strictly positive, so $\supp(I) = \{x_0, x_1, x_2, x_3\}$.
+
+To prove $\ell_S(I) \le 3$, observe that $M_{ii} = 0$ and $M_{kj} > 0$ for all $k \ne j$ (verified in Lean: \texttt{t4b\_M\_diag\_zero}, \texttt{t4b\_M\_offdiag\_pos}, \texttt{t4b\_all\_8\_hyperplanes\_unbounded}). Hence:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item Each hyperplane $M_i \cdot x = D$ contains the unbounded recession ray $e_i$ (as $M_i \cdot e_i = 0$ and $M_k \cdot e_i > 0$ for $k \ne i$).
+\item Each coordinate hyperplane $x_i = 0$ contains the unbounded recession ray $e_{(i+1)\bmod 4}$ (as its $i$-th coordinate is $0$ and $M e_{(i+1)\bmod 4} \ge 0$).
+\end{itemize}
+Therefore no $3$-dimensional facet of $P(D)$ is compact; every compact face has dimension $\le 2$, so $\ell_S(I) \le 3$ by Proposition~\ref{prop:np-spread}.
+
+For each $i \in \{0,1,2,3\}$, the vector $w^{(i)} = M_i + e_i$ is strictly positive in all four coordinates (since $M_{ii} + 1 = 1 > 0$ and $M_{ij} > 0$ for $j \ne i$). For every $x \in P(D)$, $w^{(i)} \cdot x = M_i \cdot x + x_i \ge D$, with equality if and only if $M_i \cdot x = D$ and $x_i = 0$. Thus $F_i := P(D) \cap \{x_i = 0\} \cap \{M_i \cdot x = D\}$ is a compact exposed face of $P(D)$, and equally a compact exposed face of $\NP(I \cap S_i) = P(D) \cap \{x_i = 0\}$ (since $\{x_i = 0\}$ is a supporting hyperplane of $P(D)$, every vertex of $P(D) \cap \{x_i = 0\}$ is an integral vertex of $P(D)$). Among the $15$ vertices of $P(D)$, precisely $3$ lie on $F_i$, and the $3 \times 3$ minor formed by omitting coordinate $i$ is nonzero for every $i \in \{0,1,2,3\}$ (Lean: \texttt{t4b\_face*\_on\_plane}, \texttt{t4b\_face*\_det3\_nonzero}, \texttt{t4b\_face*\_centroid\_strict}; exact determinants and centroid slack margins in Appendix~\ref{app:certs} and \texttt{scripts/hp\_check.py}). By \eqref{eq:rank-dim} and Proposition~\ref{prop:np-spread},
+\[
+3 = \rk(V(F_i)) = \dim(F_i) + 1 \le \ell_{S_i}(I \cap S_i) \le 3
+\]
+(the upper bound since $S_i$ has $3$ variables), and $3 \le \ell_S(I) \le 3$. Thus $\ell_S(I) = \ell_{S_i}(I \cap S_i) = 3$ for all $i \in \{0,1,2,3\}$.
+\end{proof}
+
+\section{Discussion and Open Subproblems}
+
+Our results resolve Conjecture~\ref{conj:sf} unconditionally for $n \le 3$, for all $2$-reduction integrally closed ideals in all dimensions, and for all squarefree monomial ideals with $\ell(I) \le 2$, all $x_E(x_A, x_B)(x_C, x_D)$, all $\mu(I) \le 4$, and all $\mu(I) = 5$ except possibly $\ell(I) = 3$ with $\pd_S(S/I) = 4$. The obstructions in Section~\ref{sec:sep} pinpoint precisely why na\"ive variable-colon and coordinate-restriction inductions break down for non-squarefree integrally closed ideals.
+
+Three concrete problems remain open and appear decisive for further progress:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Squarefree coordinate-restriction drop:} Does every squarefree monomial ideal $I \subsetneq S$ with $\ell_S(I) < \rk(\mathcal{G}(I))$ admit a variable $i \in \supp(I)$ such that $\ell_{S_i}(I \cap S_i) \le \ell_S(I) - 1$? (If true, combining with Theorem~\ref{thm:t4a}(a) would yield a structural induction for squarefree ideals.)
+\item \emph{Squarefree $\mu(I) = 5$ completion:} Does there exist any squarefree monomial ideal with $\mu(I) = 5$, $\ell(I) = 3$, and $\pd_S(S/I) = 4$? Eliminating this single configuration would complete Corollary~\ref{cor:t3}(iv) for all $\mu(I) \le 5$.
+\item \emph{$3$-reduction integrally closed ideals and general $\ell(I) \ge 3$:} Extending Theorem~\ref{thm:t2} to $\overline{(x^a, x^b, x^c)}$ ($\ell(I) = 3$) requires controlling $2$-dimensional ceiling projections without the linear-chain principal-colon property.
+\end{enumerate}
+
+\appendix
+
+\section{Exact Finite Certificates for Theorem~\ref{thm:t4b}}\label{app:certs}
+
+All exact integer values below are reproduced verbatim from \texttt{data/results.json}, generated by \texttt{scripts/verify\_zero\_float.py} (zero floating-point operations; AST audit $(0,0,0)$) and cross-checked at $50$-digit precision by \texttt{scripts/hp\_check.py}. Coordinates are indexed $0, 1, 2, 3$.
+
+\medskip
+\noindent\textbf{Exact scaling denominator:}
+$D = \texttt{71892823101405632449618560000}$ ($29$ decimal digits).
+
+\medskip
+\noindent\textbf{All $15$ integral vertices of $P(D)$:}
+\begin{center}
+\tiny
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}cllll@{}}
+\toprule
+Vertex & $x_0$ & $x_1$ & $x_2$ & $x_3$ \\
+\midrule
+$v_{0}$ & \texttt{1757530398028590627039360000} & \texttt{630986322249784503672960000} & \texttt{6538886284228947125760000} & \texttt{237321493054378528248960000} \\
+$v_{1}$ & \texttt{0} & \texttt{2388712231472412583950414150} & \texttt{6726369995674053382749585} & \texttt{231456157233254931106135500} \\
+$v_{2}$ & \texttt{14377510100817285674443776000} & \texttt{0} & \texttt{5272597319204077399680000} & \texttt{239466990427378638918739200} \\
+$v_{3}$ & \texttt{0} & \texttt{71820930278304226817168941440} & \texttt{7189282310140563244961856} & \texttt{0} \\
+$v_{4}$ & \texttt{67099968227978590286310656000} & \texttt{0} & \texttt{0} & \texttt{239642743671352108165395200} \\
+$v_{5}$ & \texttt{71892823101405632449618560000} & \texttt{71892823101405632449618560000} & \texttt{0} & \texttt{0} \\
+$v_{6}$ & \texttt{1840880507233042011091392000} & \texttt{555546929480479070562560000} & \texttt{7133727617192515337905600000} & \texttt{0} \\
+$v_{7}$ & \texttt{0} & \texttt{2396427436713521081653952000} & \texttt{6949639566469211136796460800} & \texttt{0} \\
+$v_{8}$ & \texttt{12940708158253013840931340800} & \texttt{0} & \texttt{7189282310140563244961856000} & \texttt{0} \\
+$v_{9}$ & \texttt{1642542531315067173717120000} & \texttt{636801104448302965810329600} & \texttt{0} & \texttt{3512514028504528263795072000} \\
+$v_{10}$ & \texttt{0} & \texttt{2276606064877845027571254400} & \texttt{0} & \texttt{3594641155070281622480928000} \\
+$v_{11}$ & \texttt{14378564620281126489923712000} & \texttt{0} & \texttt{0} & \texttt{2875712924056225297984742400} \\
+$v_{12}$ & \texttt{0} & \texttt{0} & \texttt{71892823101405632449618560000} & \texttt{71892823101405632449618560000} \\
+$v_{13}$ & \texttt{0} & \texttt{718928231014056324496185600} & \texttt{0} & \texttt{50324976170983942714732992000} \\
+$v_{14}$ & \texttt{2396427436713521081653952000} & \texttt{0} & \texttt{59910685917838027041348800000} & \texttt{0} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+\noindent\textbf{Compact exposed $2$-faces $F_i = P(D) \cap \{x_i = 0\} \cap \{M_i \cdot x = D\}$:}
+\begin{center}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Face & Vertices & $3 \times 3$ minor $\det_3$ omitting $x_i$ \\
+\midrule
+$F_0$ ($x_0=0, M_0\cdot x=D$) & $v_{1}$, $v_{3}$, $v_{7}$ & 84 digits (full value below) \\
+$F_1$ ($x_1=0, M_1\cdot x=D$) & $v_{2}$, $v_{4}$, $v_{11}$ & 81 digits (full value below) \\
+$F_2$ ($x_2=0, M_2\cdot x=D$) & $v_{9}$, $v_{10}$, $v_{13}$ & 84 digits (full value below) \\
+$F_3$ ($x_3=0, M_3\cdot x=D$) & $v_{6}$, $v_{8}$, $v_{14}$ & 84 digits (full value below) \\
+\bottomrule
+\end{tabular}
+\end{center}
+In every face $F_i$, all three vertices lie in $\mathbb{Z}_{\ge 0}^4$, satisfy $x_i = 0$ and $M_i \cdot x = D$, and satisfy the remaining six defining inequalities with strict slack at the centroid $\frac{1}{3}(v_a + v_b + v_c)$ (verified over $\mathbb{Z}$ in Lean and corroborated at $50$-digit precision by \texttt{scripts/hp\_check.py}, with minimum normalized slack margins $9.65666666667$, $1.22222222222$, $0.722222222222$, $1.46666666667$ for $i = 0,1,2,3$ respectively). The exact full integer determinants $\det_3$ omitting coordinate $i$ are:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item $i=0$: \scriptsize\texttt{115522626597856774045303073384071254423988424557007330779948029226938007326720000000}
+\item \normalsize $i=1$: \scriptsize\texttt{-999233787860899345927336916611147878113577896738496342418185696651509760000000000}
+\item \normalsize $i=2$: \scriptsize\texttt{183941532960840883842866188883548083619885431536273205157930504844952207360000000000}
+\item \normalsize $i=3$: \scriptsize\texttt{-421136854625620541475527873865138705429213088860180824475662572767600967680000000000}
+\end{itemize}
+\normalsize
+
+\section{Pure-Init Lean~4.36.0 Audited Declarations}\label{app:lean}
+
+File: \texttt{lean/IntegrallyClosedSdepth.lean} (pure-\texttt{Init} Lean~4.36.0, compiled with \texttt{warningAsError = true}, independently rechecked with \texttt{leanchecker} in fresh mode, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}). Every declaration audited in \texttt{lean/AuditAxioms.lean} ($42$ declarations total) depends only on a subset of the three standard axioms $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.35\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\toprule
+Declaration (\texttt{IntegrallyClosedSdepth.*}) & Role & Axioms \\
+\midrule
+\endhead
+\texttt{dotInt\_add\_basis} & Thm~\ref{thm:t1}: dot product shift by basis vector (all $n$) & \texttt{propext, Quot.sound} \\
+\texttt{top\_spread\_strict\_pos} & Thm~\ref{thm:t1}: strict positivity of separating normal (all $n$) & \texttt{propext, Quot.sound} \\
+\texttt{principal\_colon\_div} & Thm~\ref{thm:t2}: colon divisibility along monotone chain (all $n$) & \texttt{propext, Classical.choice, Quot.sound} \\
+\texttt{principal\_colon\_zero\_on\_AE} & Thm~\ref{thm:t2}: colon vanishes on $A \cup E$ (all $n$) & \texttt{propext, Quot.sound} \\
+\texttt{ceilDiv\_mono} & Thm~\ref{thm:t2}: integer ceiling monotonicity & \texttt{propext, Quot.sound} \\
+\texttt{ceiling\_param\_monotone} & Thm~\ref{thm:t2}: ceiling parametrization monotonicity on $A, B, E$ & \texttt{propext, Quot.sound} \\
+\texttt{two\_reduction\_quotient\_equiv} & Thm~\ref{thm:t2}: exact quotient partition equivalence (all $r, n$) & \texttt{propext, Classical.choice, Quot.sound} \\
+\texttt{two\_reduction\_piece\_unique} & Thm~\ref{thm:t2}: uniqueness of partition index (all $r, n$) & \texttt{propext, Quot.sound} \\
+\texttt{sqf\_no\_motzkin\_2\_exclusion} & Thm~\ref{thm:t3}(b): integer-scaled $\mu>0$ Motzkin exclusion (all $n$) & \texttt{propext, Quot.sound} \\
+\texttt{sqf\_product\_no\_5th\_exclusion} & Thm~\ref{thm:t3}(c): integer-scaled $\mu>0$ 5th-gen exclusion (all $n$) & \texttt{propext, Quot.sound} \\
+\texttt{sumFin\_zero} & Helper: sum of zero function over $\mathrm{Fin}\,r$ & \texttt{propext, Quot.sound} \\
+\texttt{sumFin\_single} & Helper: sum of single-support function over $\mathrm{Fin}\,r$ & \texttt{propext, Quot.sound} \\
+\texttt{private\_var\_lin\_indep} & Thm~\ref{thm:t3}(d): private-variable linear independence (all $r, n$) & \texttt{propext, Quot.sound} \\
+\texttt{elem\_step\_card\_bound} & Thm~\ref{thm:t3}(e): free-variable cardinality drop $\le 1$ & \texttt{propext, Quot.sound} \\
+\texttt{t4a\_wI\_pos} & Thm~\ref{thm:t4a}(b): $w_I > 0$ & \texttt{propext} \\
+\texttt{t4a\_wCol\_pos} & Thm~\ref{thm:t4a}(b): $w_{\mathrm{col}} > 0$ & \texttt{propext} \\
+\texttt{t4a\_I\_edge\_values} & Thm~\ref{thm:t4a}(b): $w_I \cdot g_k = (9,11,10,9)$ & \texttt{propext} \\
+\texttt{t4a\_colon\_face\_values} & Thm~\ref{thm:t4a}(b): $w_{\mathrm{col}} \cdot c_k = (9,9,9,9)$ & \texttt{propext} \\
+\texttt{t4a\_colon\_rank3\_det} & Thm~\ref{thm:t4a}(b): $3\times 3$ minor $\det = 6$ & \texttt{propext} \\
+\texttt{t4a\_sat\_domination} & Thm~\ref{thm:t4a}(b): domination of middle generators in $I : x^\infty$ & \texttt{propext} \\
+\texttt{t4b\_M\_diag\_zero} & Thm~\ref{thm:t4b}(b): $M_{ii} = 0$ for $i = 0,1,2,3$ & \texttt{propext} \\
+\texttt{t4b\_M\_offdiag\_pos} & Thm~\ref{thm:t4b}(b): $M_{ij} > 0$ for $i \ne j$ & \texttt{propext} \\
+\texttt{t4b\_all\_verts\_nonneg} & Thm~\ref{thm:t4b}(b): all 15 scaled vertices in $\mathbb{Z}_{\ge 0}^4$ & \texttt{none} \\
+\texttt{t4b\_all\_verts\_feasible} & Thm~\ref{thm:t4b}(b): all 15 vertices satisfy $Mv \ge D\mathbf{1}$ & \texttt{propext} \\
+\texttt{t4b\_face0\_on\_plane} & Thm~\ref{thm:t4b}(b): face $F_0$ lies on $x_0=0, M_0\cdot x=D$ & \texttt{propext} \\
+\texttt{t4b\_face0\_det3\_nonzero} & Thm~\ref{thm:t4b}(b): face $F_0$ minor $\det_3 \ne 0$ & \texttt{propext} \\
+\texttt{t4b\_face0\_centroid\_strict} & Thm~\ref{thm:t4b}(b): face $F_0$ centroid strict slack & \texttt{propext} \\
+\texttt{t4b\_face1\_on\_plane} & Thm~\ref{thm:t4b}(b): face $F_1$ lies on $x_1=0, M_1\cdot x=D$ & \texttt{propext} \\
+\texttt{t4b\_face1\_det3\_nonzero} & Thm~\ref{thm:t4b}(b): face $F_1$ minor $\det_3 \ne 0$ & \texttt{propext} \\
+\texttt{t4b\_face1\_centroid\_strict} & Thm~\ref{thm:t4b}(b): face $F_1$ centroid strict slack & \texttt{propext} \\
+\texttt{t4b\_face2\_on\_plane} & Thm~\ref{thm:t4b}(b): face $F_2$ lies on $x_2=0, M_2\cdot x=D$ & \texttt{propext} \\
+\texttt{t4b\_face2\_det3\_nonzero} & Thm~\ref{thm:t4b}(b): face $F_2$ minor $\det_3 \ne 0$ & \texttt{propext} \\
+\texttt{t4b\_face2\_centroid\_strict} & Thm~\ref{thm:t4b}(b): face $F_2$ centroid strict slack & \texttt{propext} \\
+\texttt{t4b\_face3\_on\_plane} & Thm~\ref{thm:t4b}(b): face $F_3$ lies on $x_3=0, M_3\cdot x=D$ & \texttt{propext} \\
+\texttt{t4b\_face3\_det3\_nonzero} & Thm~\ref{thm:t4b}(b): face $F_3$ minor $\det_3 \ne 0$ & \texttt{propext} \\
+\texttt{t4b\_face3\_centroid\_strict} & Thm~\ref{thm:t4b}(b): face $F_3$ centroid strict slack & \texttt{propext} \\
+\texttt{t4b\_all\_8\_hyperplanes\_unbounded} & Thm~\ref{thm:t4b}(b): recession rays on all 8 hyperplanes & \texttt{propext} \\
+\texttt{c4\_rank3\_check} & Thm~\ref{thm:t3}(c): canonical $C_4$ pattern has rank 3 & \texttt{none} \\
+\texttt{c4\_is\_antichain} & Thm~\ref{thm:t3}(c): canonical $C_4$ rows form an antichain & \texttt{none} \\
+\texttt{c4\_row\_relation} & Thm~\ref{thm:t3}(c): $r_0 + r_3 = r_1 + r_2$ & \texttt{propext} \\
+\texttt{rangeAll\_mem} & Helper: interval predicate soundness & \texttt{propext, Quot.sound} \\
+\texttt{rank3\_no\_antichain\_of\_size\_5} & Thm~\ref{thm:t3}(c): all 256 masks (pure kernel) & \texttt{propext, Classical.choice, Quot.sound} \\
+\bottomrule
+\end{longtable}
+}
+
+\noindent\textbf{Exact scope note on formalization.}
+The Lean layer formalizes the core algebraic/combinatorial inequalities and all finite integer certificates listed above (including the exhaustive $256$-mask rank-$3$ antichain exclusion in pure kernel reduction, the $15$ vertices and $4$ faces of Theorem~\ref{thm:t4b}, and the integer-scaled Motzkin exclusion steps of Theorem~\ref{thm:t3}(b),(c)). It does \emph{not} formalize general commutative-algebra infrastructure such as Rees algebras, Krull's principal ideal theorem, Gordan's theorem over $\mathbb{R}$, or the external citations \cite{apel03,ikm16}; those arguments are given analytically in Sections~\ref{sec:np} through~\ref{sec:sep}.
+
+\section{Reproducibility and Repository Artifacts}\label{app:repro}
+
+The MIT-licensed companion repository is published at\\
+\url{https://github.com/lluiseriksson/integrally-closed-sdepth-spread}\\
+and contains:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+\item \texttt{scripts/verify\_zero\_float.py}: zero-float exact verifier generating\\\texttt{data/results.json}.
+\item \texttt{scripts/hp\_check.py}: $50$-digit \texttt{mpmath} corroboration of Theorem~\ref{thm:t4a} and Theorem~\ref{thm:t4b} slack margins.
+\item \texttt{tests/test\_certificates.py}: \texttt{pytest -W error} regression suite including the AST zero-float gate.
+\item \texttt{lean/IntegrallyClosedSdepth.lean} and \texttt{lean/AuditAxioms.lean}: pure-\texttt{Init} Lean~4.36.0 formalization and axiom audit ($42$ declarations).
+\item \texttt{scripts/check\_tex\_parity.py}: parses table cells, Lean declaration names/counts, constants in \texttt{paper/main.tex}, and enforces zero forbidden dash characters.
+\item \texttt{SHA256SUMS}: LF-normalized checksum manifest verified in continuous integration.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{apel03}
+J.~Apel,
+On a conjecture of R.~P.~Stanley; Part~I, Monomial ideals,
+\emph{J.\ Algebraic Combin.}\ \textbf{17} (2003), 39-56.
+
+\bibitem{hh}
+J.~Herzog and T.~Hibi,
+\emph{Monomial Ideals},
+Graduate Texts in Mathematics, vol.~260, Springer, London, 2011.
+
+\bibitem{hvz}
+J.~Herzog, M.~Vladoiu, and X.~Zheng,
+How to compute the Stanley depth of a monomial ideal,
+\emph{J.\ Algebra} \textbf{322} (2009), no.~9, 3151-3169.
+
+\bibitem{hs}
+C.~Huneke and I.~Swanson,
+\emph{Integral Closure of Ideals, Rings, and Modules},
+London Mathematical Society Lecture Note Series, vol.~336, Cambridge University Press, Cambridge, 2006.
+
+\bibitem{ikm16}
+B.~Ichim, L.~Katth\"an, and J.~J.~Moyano Fern\'andez,
+Lcm-lattices and Stanley depth: a first computational approach,
+\emph{Exp.\ Math.}\ \textbf{25} (2016), no.~1, 46-53, arXiv:1408.4255.
+
+\bibitem{sf13}
+S.~A.~Seyed Fakhari,
+Stanley depth of the integral closure of monomial ideals,
+\emph{Collect.\ Math.}\ \textbf{64} (2013), 351-362, arXiv:1205.6971.
+
+\bibitem{v}
+R.~H.~Villarreal,
+\emph{Monomial Algebras},
+Monographs and Textbooks in Pure and Applied Mathematics, vol.~238, Marcel Dekker, New York, 2001.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  python-and-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python deps
+        run: pip install sympy mpmath pytest
+      - name: Verify zero-float certificates
+        run: python3 scripts/verify_zero_float.py
+      - name: Run 50-digit corroboration
+        run: python3 scripts/hp_check.py
+      - name: Run pytest regression suite
+        run: pytest -W error -q
+      - name: Verify TeX/Lean/JSON parity
+        run: python3 scripts/check_tex_parity.py
+      - name: Verify SHA256SUMS
+        run: sha256sum -c SHA256SUMS
+
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Pure-Init Lean 4.36.0 library
+        run: lake build
+      - name: Audit axioms (42 declarations)
+        run: |
+          lake env lean lean/AuditAxioms.lean > /tmp/audit.log
+          cat /tmp/audit.log
+          python3 -c '
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          txt = open("/tmp/audit.log").read()
+          lines = [l.strip() for l in txt.splitlines() if "depends on axioms" in l or "does not depend on any axioms" in l]
+          assert len(lines) == 42, f"Expected 42 audited decls, got {len(lines)}"
+          for l in lines:
+              m = re.search(r"depends on axioms: \[([^\]]*)\]", l)
+              if m:
+                  used = {x.strip() for x in m.group(1).split(",") if x.strip()}
+                  assert used <= allowed, f"Disallowed axiom in {l}"
+          print("PASS: all 42 Lean declarations use only subset of", sorted(allowed))
+          '
+      - name: Check forbidden keywords
+        run: |
+          python3 -c '
+          import re, sys
+          src = open("lean/IntegrallyClosedSdepth.lean").read()
+          src = re.sub(r"/-.*?-/", "", src, flags=re.DOTALL)
+          src = re.sub(r"--.*", "", src)
+          bad = re.findall(r"\b(sorry|admit|axiom|unsafe|implemented_by|extern|native_decide)\b", src)
+          assert not bad, f"Forbidden Lean keywords: {bad}"
+          print("PASS: zero forbidden Lean keywords")
+          '
+      - name: Recheck with leanchecker --fresh
+        run: lake env leanchecker --fresh IntegrallyClosedSdepth

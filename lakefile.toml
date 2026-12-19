@@ -1,0 +1,14 @@
+name = "IntegrallyClosedSdepth"
+version = "0.1.0"
+defaultTargets = ["IntegrallyClosedSdepth"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "IntegrallyClosedSdepth"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "AuditAxioms"
+srcDir = "lean"

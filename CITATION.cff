@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software or paper, please cite it as below."
+title: "Structural Progress and Exact Obstructions for Seyed Fakhari's Analytic Spread Conjecture on Stanley Depth"
+authors:
+  - family-names: "Eriksson"
+    given-names: "Lluis"
+license: MIT
+date-released: 2026-12-19
+repository-code: "https://github.com/lluiseriksson/integrally-closed-sdepth-spread"
+keywords:
+  - commutative algebra
+  - monomial ideals
+  - Stanley depth
+  - analytic spread
+  - integral closure
+  - Lean 4
