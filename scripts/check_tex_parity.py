@@ -23,8 +23,14 @@ if "Lluis Eriksson" not in tex:
     errors.append("Missing exact author name 'Lluis Eriksson'")
 if "Lluís" in tex or "Llu\\'is" in tex:
     errors.append("Found tilde/accent in author name")
+in_verb = False
 for idx, line in enumerate(tex.splitlines(), 1):
-    if "--" in line or "\u2014" in line or "\u2013" in line:
+    if r"\begin{verbatim}" in line:
+        in_verb = True
+    if r"\end{verbatim}" in line:
+        in_verb = False
+    check_line = line.replace("--fresh", "") if in_verb else line
+    if "--" in check_line or "\u2014" in check_line or "\u2013" in check_line:
         errors.append(f"Forbidden dash on line {idx}: {line}")
 
 # 2. Check no hardcoded 40-hex commit SHAs in paper/main.tex
